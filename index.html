@@ -79,12 +79,12 @@ function norm(m){
     type:{ko:'Manhwa',ja:'Manga',zh:'Manhua','zh-hk':'Manhua'}[a.originalLanguage]||'Autre',
     total:parseFloat(a.lastChapter)||0,status:'plan',read:0,last:null};
 }
-const get=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12000)}).then(async r=>{if(!r.ok){let t='';try{t=(await r.text()).replace(/\s+/g,' ').slice(0,160)}catch(_){}throw new Error('HTTP '+r.status+(t?' '+t:''))}return r.json()});
-const viaGet=async(kind,base,path)=>{
-  try{return await get(base+path)}
+const get=(u,o={},ms=12000)=>fetch(u,{...o,signal:AbortSignal.timeout(ms)}).then(async r=>{if(!r.ok){let t='';try{t=(await r.text()).replace(/\s+/g,' ').slice(0,160)}catch(_){}throw new Error('HTTP '+r.status+(t?' '+t:''))}return r.json()});
+const viaGet=async(kind,base,path,ms)=>{
+  try{return await get(base+path,{},ms)}
   catch(e){
     if(!njUrl)throw e;
-    return await get(njUrl+(njUrl.includes('?')?'&':'?')+'proxy='+kind+'&path='+encodeURIComponent(path));
+    return await get(njUrl+(njUrl.includes('?')?'&':'?')+'proxy='+kind+'&path='+encodeURIComponent(path),{},ms);
   }
 };
 const TY={Manga:'Manga',Manhwa:'Manhwa',Manhua:'Manhua'};
@@ -93,7 +93,7 @@ const alSearch=async q=>(await get('https://graphql.anilist.co',{method:'POST',h
   body:JSON.stringify({query:'query($q:String){Page(perPage:20){media(search:$q,type:MANGA){id title{romaji english} countryOfOrigin coverImage{large} chapters}}}',variables:{q}})}))
   .data.Page.media.map(m=>({id:'al-'+m.id,title:m.title.english||m.title.romaji,fr:'',cover:m.coverImage.large||'',
     type:{KR:'Manhwa',JP:'Manga',CN:'Manhua',TW:'Manhua'}[m.countryOfOrigin]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}));
-const jkSearch=async q=>(await viaGet('jk','https://api.jikan.moe',`/v4/manga?q=${encodeURIComponent(q)}&limit=20`)).data.map(m=>{
+const jkSearch=async q=>(await viaGet('jk','https://api.jikan.moe',`/v4/manga?q=${encodeURIComponent(q)}&limit=20`,6000)).data.map(m=>{
   const fr=(m.titles||[]).find(t=>t.type==='French');
   return{id:'mal-'+m.mal_id,title:m.title_english||m.title,fr:fr?fr.title:'',cover:(m.images&&m.images.jpg&&m.images.jpg.image_url)||'',
     type:TY[m.type]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}});
@@ -256,7 +256,7 @@ function renderImp(out){
 }
 $('#out').addEventListener('error',e=>{
   const i=e.target;if(i.tagName!=='IMG')return;
-  if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}else i.style.visibility='hidden';
+  if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}else{const d=document.createElement('div');d.className='cover';i.replaceWith(d)}
 },true);
 $('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
 $('#out').addEventListener('click',e=>{
