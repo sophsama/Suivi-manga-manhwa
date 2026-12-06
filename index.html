@@ -80,21 +80,23 @@ function norm(m){
     total:parseFloat(a.lastChapter)||0,status:'plan',read:0,last:null};
 }
 const get=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+const viaGet=async(kind,base,path)=>{
+  try{return await get(base+path)}
+  catch(e){
+    if(!njUrl)throw e;
+    return await get(njUrl+(njUrl.includes('?')?'&':'?')+'proxy='+kind+'&path='+encodeURIComponent(path));
+  }
+};
 const TY={Manga:'Manga',Manhwa:'Manhwa',Manhua:'Manhua'};
-const mdSearch=async q=>(await get(`https://api.mangadex.org/manga?title=${encodeURIComponent(q)}&limit=30&order[relevance]=desc&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive`)).data.map(norm);
+const mdSearch=async q=>(await viaGet('md','https://api.mangadex.org',`/manga?title=${encodeURIComponent(q)}&limit=30&order[relevance]=desc&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive`)).data.map(norm);
 const alSearch=async q=>(await get('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({query:'query($q:String){Page(perPage:20){media(search:$q,type:MANGA){id title{romaji english} countryOfOrigin coverImage{large} chapters}}}',variables:{q}})}))
   .data.Page.media.map(m=>({id:'al-'+m.id,title:m.title.english||m.title.romaji,fr:'',cover:m.coverImage.large||'',
     type:{KR:'Manhwa',JP:'Manga',CN:'Manhua',TW:'Manhua'}[m.countryOfOrigin]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}));
-const jkSearch=async q=>(await get(`https://api.jikan.moe/v4/manga?q=${encodeURIComponent(q)}&limit=20`)).data.map(m=>{
+const jkSearch=async q=>(await viaGet('jk','https://api.jikan.moe',`/v4/manga?q=${encodeURIComponent(q)}&limit=20`)).data.map(m=>{
   const fr=(m.titles||[]).find(t=>t.type==='French');
   return{id:'mal-'+m.mal_id,title:m.title_english||m.title,fr:fr?fr.title:'',cover:(m.images&&m.images.jpg&&m.images.jpg.image_url)||'',
     type:TY[m.type]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}});
-const njSearch=async q=>{
-  const d=await get(njUrl+(njUrl.includes('?')?'&':'?')+'q='+encodeURIComponent(q));
-  if(d.error)throw new Error(d.error);
-  return(d.results||[]).map(x=>({id:'nj-'+x.slug,title:x.title,fr:'',cover:x.image||'',type:x.type||'Manga',total:0,status:'plan',read:0,last:null,nj:x.url}));
-};
 const key=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
 const wp=async q=>{
   const d=await get(`https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(q+' (manga OR manhwa OR webtoon OR manhua)')}&prop=langlinks&lllang=en&lllimit=20`);
@@ -111,7 +113,6 @@ const wd=async q=>{
 };
 async function search(q){
   const src=[['MangaDex',mdSearch],['AniList',alSearch],['MyAnimeList',jkSearch]];
-  if(njUrl)src.unshift(['Nautiljon',njSearch]);
   const [res,p1,p2]=await Promise.all([Promise.allSettled(src.map(s=>s[1](q))),wp(q).catch(()=>[]),wd(q).catch(()=>[])]);
   const seen=new Set(),pairs=[...p1,...p2].filter(p=>{const k=key(p.en);if(!k||seen.has(k))return false;seen.add(k);return true});
   const failed=[],map=new Map();
@@ -123,7 +124,7 @@ async function search(q){
   }));
   br.flat().forEach(w=>{const k=key(w.title);if(!map.has(k))map.set(k,w)});
   res.forEach((r,i)=>{
-    if(r.status!=='fulfilled'){failed.push(src[i][0]);return}
+    if(r.status!=='fulfilled'){failed.push(src[i][0]+' ('+((r.reason&&r.reason.message)||'erreur')+')');return}
     r.value.forEach(w=>{
       const k=key(w.title),o=map.get(k);
       if(!o)map.set(k,w);
@@ -195,14 +196,15 @@ async function testNj(){
   if(!v){setMsg='Entrez d’abord l’adresse.';render();return}
   njUrl=v;try{localStorage.setItem(KEY+'-nj',v)}catch(_){}
   setMsg='Test en cours…';render();
-  try{const d=await get(v+(v.includes('?')?'&':'?')+'q=one+piece');
-    const r=d.results||[];
-    setMsg=d.error?'Erreur : '+d.error:`${r.length} résultat(s).\n`+r.slice(0,5).map(x=>x.title+' ('+x.type+')').join('\n')}
-  catch(e){setMsg='Le Worker ne répond pas : '+e.message}
+  try{
+    const d=await get(v+(v.includes('?')?'&':'?')+'proxy=md&path='+encodeURIComponent('/manga?title=one+piece&limit=3'));
+    const r=d.data||[];
+    setMsg=d.error?'Erreur : '+d.error:`Relais MangaDex : ${r.length} résultat(s).`+(r.length?'\n'+r.map(m=>Object.values(m.attributes.title)[0]).join('\n'):'')+(r.length?'':'\nSi vous voyez 0 ici, remplacez le code du Worker par la dernière version.');
+  }catch(e){setMsg='Le Worker ne répond pas : '+e.message}
   render();
 }
 function renderSet(out){
-  out.innerHTML=`<p class="msg" style="padding-top:0">Adresse de votre Worker Cloudflare, pour ajouter Nautiljon à la recherche. Laissez vide pour le désactiver.</p>
+  out.innerHTML=`<p class="msg" style="padding-top:0">Adresse de votre Worker Cloudflare. Il sert de relais pour MangaDex et MyAnimeList quand votre navigateur n’arrive pas à les joindre. Laissez vide pour ne pas l’utiliser.</p>
   <div class="ctrl"><input type="url" id="njurl" value="${esc(njUrl)}" placeholder="https://nautiljon….workers.dev" aria-label="Adresse du Worker"></div>
   <div class="ctrl"><button class="main" data-savenj>Enregistrer</button><button data-testnj>Tester</button></div>
   ${setMsg?`<pre class="sub" style="white-space:pre-wrap;word-break:break-word;margin-top:14px">${esc(setMsg)}</pre>`:''}`;
@@ -255,7 +257,7 @@ function renderImp(out){
 $('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
 $('#out').addEventListener('click',e=>{
   const t=e.target,row=t.closest('.row'),w=row&&lib.find(x=>x.id===row.dataset.id);
-  if(t.hasAttribute('data-savenj')){njUrl=$('#njurl').value.trim().replace(/\/+$/,'');try{localStorage.setItem(KEY+'-nj',njUrl)}catch(_){}setMsg=njUrl?'Adresse enregistrée.':'Nautiljon désactivé.';render();return}
+  if(t.hasAttribute('data-savenj')){njUrl=$('#njurl').value.trim().replace(/\/+$/,'');try{localStorage.setItem(KEY+'-nj',njUrl)}catch(_){}setMsg=njUrl?'Adresse enregistrée.':'Relais désactivé.';render();return}
   if(t.hasAttribute('data-testnj')){testNj();return}
   if(t.hasAttribute('data-parse')){imp.text=$('#imptxt').value;runImport();return}
   if(t.hasAttribute('data-import')){doImport();return}
