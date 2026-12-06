@@ -4,42 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mon suivi manga et manhwa</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
+<meta name="theme-color" content="#0c0716">
 <style>
-:root{--paper:#eef1f6;--card:#fff;--ink:#1b1f3b;--mute:#5d6384;--line:#d5dae8;--hot:#d6336c;--on-hot:#fff;--dot:rgba(27,31,59,.15);--ok:#1f7a5a}
-@media(prefers-color-scheme:dark){:root{--paper:#14162a;--card:#1d2040;--ink:#eceefb;--mute:#9aa0c6;--line:#2e3260;--hot:#ff6b9a;--on-hot:#14162a;--dot:rgba(236,238,251,.12);--ok:#5fd3a6}}
+:root{color-scheme:dark;--paper:#0c0716;--card:#150e2b;--ink:#ece6ff;--mute:#a093cf;--line:#33245c;--edge:#6a3fd0;--hot:#8f3dff;--on-hot:#fff;--neon:#ff3df0;--ok:#2de2e6}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
-header{background:var(--paper) radial-gradient(var(--dot) 1.6px,transparent 1.8px) 0 0/11px 11px;border-bottom:2px solid var(--ink);padding:28px 20px 22px}
+body{margin:0;color:var(--ink);font:400 16px/1.5 "Chakra Petch",system-ui,sans-serif;background:var(--paper) radial-gradient(60% 36% at 88% -4%,rgba(143,61,255,.38),transparent 70%) fixed}
+header{background:linear-gradient(rgba(143,61,255,.16) 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,rgba(143,61,255,.16) 1px,transparent 1px) 0 0/22px 100%;border-bottom:2px solid var(--neon);box-shadow:0 6px 26px rgba(255,61,240,.3);padding:28px 20px 22px}
 .wrap{max-width:980px;margin:0 auto}
-h1{margin:0 0 14px;font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.02em}
+h1{margin:0 0 14px;font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.01em;text-shadow:-2px 0 rgba(255,61,240,.75),2px 0 rgba(45,226,230,.65)}
 form{display:flex;gap:8px}
-input[type=search]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink)}
-button{font:inherit;cursor:pointer;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:8px 14px}
-button.main{background:var(--hot);color:var(--on-hot);font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=search]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
+input[type=search]::placeholder{color:var(--mute)}
+button{font:inherit;cursor:pointer;border-radius:4px;border:2px solid var(--edge);background:var(--card);color:var(--ink);padding:8px 14px}
+button:hover{border-color:var(--neon)}
+button.main{background:var(--hot);border-color:var(--hot);color:var(--on-hot);font-weight:600;box-shadow:0 0 14px rgba(143,61,255,.55)}
+button.main:hover{border-color:var(--neon);box-shadow:0 0 18px rgba(255,61,240,.5)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 nav{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap}
 nav button{border-width:1px;padding:6px 14px}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+nav button[aria-pressed=true]{background:var(--hot);border-color:var(--neon);color:#fff}
 main{padding:22px 20px 60px}
 .msg{color:var(--mute);padding:30px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
 .card{display:flex;flex-direction:column;gap:6px}
-.cover{aspect-ratio:2/3;width:100%;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--line)}
+.cover{aspect-ratio:2/3;width:100%;object-fit:cover;border-radius:4px;border:1px solid var(--edge);background:var(--line)}
 .t{font-weight:600;line-height:1.2}
 .sub{color:var(--mute);font-size:14px;line-height:1.25}
-.pill{display:inline-block;font-size:13px;border:1px solid var(--mute);border-radius:99px;padding:0 8px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;border:1px solid var(--edge);border-radius:99px;padding:0 8px;color:#c9b6ff}
 .card button{margin-top:auto}
 .card button:disabled{opacity:.55;cursor:default}
-.row{display:grid;grid-template-columns:72px 1fr;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--neon);border-radius:6px;padding:14px;margin-bottom:12px;box-shadow:0 0 22px rgba(143,61,255,.12)}
 .row .cover{width:72px}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
-.ctrl input[type=number]{width:72px;font:inherit;padding:6px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);text-align:center}
-.ctrl select{font:inherit;padding:7px;border-radius:8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
-.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;background:var(--ok)}
+.ctrl input[type=number]{width:72px;font:inherit;padding:6px;border:2px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);text-align:center}
+.ctrl select{font:inherit;padding:7px;border-radius:4px;border:2px solid var(--edge);background:var(--paper);color:var(--ink)}
+.bar{height:10px;background:#241a47;border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--hot),var(--ok));box-shadow:0 0 10px var(--ok)}
 .big{display:flex;align-items:baseline;gap:8px;margin-top:10px}
-.num{font-size:36px;font-weight:800;line-height:1}
+.num{font-size:36px;font-weight:700;line-height:1;color:var(--ok);text-shadow:0 0 14px rgba(45,226,230,.6)}
 .of{color:var(--mute)}
 .link{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px}
 a.link{font-size:14px;text-align:center}
@@ -49,7 +52,7 @@ a.link{font-size:14px;text-align:center}
 <body>
 <header><div class="wrap">
 <h1>Mon suivi manga et manhwa</h1>
-<form id="f"><input type="search" id="q" placeholder="Titre en français ou en anglais (ex. Solo Leveling, L’Attaque des Titans)" aria-label="Rechercher une œuvre" autocomplete="off"><button class="main">Rechercher</button></form>
+<form id="f"><input type="search" id="q" placeholder="Titre français ou anglais" aria-label="Rechercher une œuvre" autocomplete="off"><button class="main">Rechercher</button></form>
 <nav aria-label="Vues"><button data-tab="search">Résultats</button><button data-tab="lib">Ma liste <span id="n"></span></button></nav>
 </div></header>
 <main><div class="wrap" id="out"></div></main>
@@ -152,7 +155,7 @@ function render(){
       <button data-add="${w.id}" ${has?'disabled':'class="main"'}>${has?'Dans ma liste':'Ajouter'}</button>${nj(w)}</div>`}).join('')+'</div>';
     return;
   }
-  const chips=[['all','Tout'],...Object.entries(ST)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${filter===k}" style="${filter===k?'background:var(--ink);color:var(--paper)':''}">${v}</button>`).join('');
+  const chips=[['all','Tout'],...Object.entries(ST)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${filter===k}" style="${filter===k?'background:var(--hot);border-color:var(--neon);color:#fff':''}">${v}</button>`).join('');
   const SORTS={az:['Ordre alphabétique',(a,b)=>a.title.localeCompare(b.title,'fr',{sensitivity:'base'})],added:['Ordre d’ajout',(a,b)=>lib.indexOf(b)-lib.indexOf(a)],recent:['Lecture récente',(a,b)=>(b.last||0)-(a.last||0)]};
   const items=lib.filter(w=>filter==='all'||w.status===filter).sort((SORTS[sort]||SORTS.added)[1]);
   const sortSel=`<label class="sub" style="margin-left:auto">Trier par <select data-sort>${Object.entries(SORTS).map(([k,v])=>`<option value="${k}" ${sort===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>`;
