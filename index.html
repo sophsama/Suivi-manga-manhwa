@@ -81,10 +81,23 @@ const jkSearch=async q=>(await get(`https://api.jikan.moe/v4/manga?q=${encodeURI
   return{id:'mal-'+m.mal_id,title:m.title_english||m.title,fr:fr?fr.title:'',cover:(m.images&&m.images.jpg&&m.images.jpg.image_url)||'',
     type:TY[m.type]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}});
 const key=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const wp=async q=>{
+  const d=await get(`https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(q+' (manga OR manhwa OR webtoon OR manhua)')}&prop=langlinks&lllang=en&lllimit=20`);
+  const clean=s=>s.replace(/\s*\(.*\)\s*$/,'');
+  return((d.query&&d.query.pages)||[]).sort((a,b)=>a.index-b.index).filter(p=>p.langlinks&&p.langlinks.length)
+    .map(p=>({fr:clean(p.title),en:clean(p.langlinks[0].title)}));
+};
 async function search(q){
   const src=[['MangaDex',mdSearch],['AniList',alSearch],['MyAnimeList',jkSearch]];
-  const res=await Promise.allSettled(src.map(s=>s[1](q)));
+  const [res,pairs]=await Promise.all([Promise.allSettled(src.map(s=>s[1](q))),wp(q).catch(()=>[])]);
   const failed=[],map=new Map();
+  const br=await Promise.all(pairs.slice(0,3).map(async p=>{
+    const b=key(p.en);if(!b)return[];
+    const r=await Promise.allSettled([alSearch(p.en),mdSearch(p.en)]);
+    const m=r.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(w=>{const a=key(w.title);return a===b||a.includes(b)||b.includes(a)}).slice(0,2);
+    m.forEach(w=>{w.fr=p.fr});return m;
+  }));
+  br.flat().forEach(w=>{const k=key(w.title);if(!map.has(k))map.set(k,w)});
   res.forEach((r,i)=>{
     if(r.status!=='fulfilled'){failed.push(src[i][0]);return}
     r.value.forEach(w=>{
