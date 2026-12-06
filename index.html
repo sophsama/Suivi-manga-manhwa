@@ -146,7 +146,7 @@ $('#f').addEventListener('submit',async e=>{
 });
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
 
-const cover=w=>w.cover?`<img class="cover" loading="lazy" src="${esc(w.cover)}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
+const cover=w=>w.cover?`<img class="cover" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.cover)}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
 const ago=t=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'aujourd’hui':d===1?'hier':d<7?`il y a ${d} jours`:new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 const nj=w=>`<a class="link" target="_blank" rel="noopener" href="${w.nj?esc(w.nj):'https://www.nautiljon.com/mangas/?tri=0&q='+encodeURIComponent(w.fr||w.title)}">Voir sur Nautiljon</a>`;
 const names=w=>`<div class="t">${esc(w.title)}</div>${w.fr?`<div class="sub">${esc(w.fr)}</div>`:''}`;
@@ -254,6 +254,10 @@ function renderImp(out){
     <div class="ctrl">${x.cands.length?`<select data-cand aria-label="Œuvre correspondante">${x.cands.map((w,j)=>`<option value="${j}" ${j===x.sel?'selected':''}>${esc(w.title)}${w.fr?' / '+esc(w.fr):''} (${w.type})</option>`).join('')}</select>`:'<span class="sub">Non trouvé : ajoutez-le depuis la recherche.</span>'}</div>
     <div class="ctrl"><label class="sub">Dernier chapitre lu <input type="number" min="0" step="1" value="${x.ch}" data-ch></label></div></div>`).join('')+`<div class="ctrl"><button class="main" data-import>Importer ${n} œuvre${n>1?'s':''}</button><button data-reset>Recommencer</button></div>`;
 }
+$('#out').addEventListener('error',e=>{
+  const i=e.target;if(i.tagName!=='IMG')return;
+  if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}else i.style.visibility='hidden';
+},true);
 $('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
 $('#out').addEventListener('click',e=>{
   const t=e.target,row=t.closest('.row'),w=row&&lib.find(x=>x.id===row.dataset.id);
