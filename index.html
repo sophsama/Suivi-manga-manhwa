@@ -4,26 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mon suivi manga et manhwa</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Share+Tech+Mono&family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
 <meta name="theme-color" content="#0c0716">
 <style>
 :root{color-scheme:dark;--paper:#0c0716;--card:#150e2b;--ink:#ece6ff;--mute:#a093cf;--line:#33245c;--edge:#6a3fd0;--hot:#8f3dff;--on-hot:#fff;--neon:#ff3df0;--ok:#2de2e6}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:400 16px/1.5 "Chakra Petch",system-ui,sans-serif;background:var(--paper) radial-gradient(60% 36% at 88% -4%,rgba(143,61,255,.38),transparent 70%) fixed}
-header{background:linear-gradient(rgba(143,61,255,.16) 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,rgba(143,61,255,.16) 1px,transparent 1px) 0 0/22px 100%;border-bottom:2px solid var(--neon);box-shadow:0 6px 26px rgba(255,61,240,.3);padding:28px 20px 22px}
-.wrap{max-width:980px;margin:0 auto}
-h1{margin:0 0 14px;font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.01em;text-shadow:-2px 0 rgba(255,61,240,.75),2px 0 rgba(45,226,230,.65)}
+body{margin:0;color:var(--ink);font:500 18px/1.4 "Rajdhani",system-ui,sans-serif;background:var(--paper) radial-gradient(60% 36% at 88% -4%,rgba(143,61,255,.38),transparent 70%) fixed}
+header{position:relative;overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 viewBox=%220 0 220 220%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%22157,133 157,155 157,197 179,208 201,208 208,208%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22157%22 cy=%22133%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22208%22 cy=%22208%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2230,29 30,51 30,12%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.26%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2230%22 cy=%2229%22 r=%223%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2230%22 cy=%2212%22 r=%222%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2215,183 15,208 15,178 15,208%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2215%22 cy=%22183%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2215%22 cy=%22208%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2241,88 55,88 69,88 27,130 27,88 57,118 27,148%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2241%22 cy=%2288%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2227%22 cy=%22148%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2248,77 62,77 62,35 62,12%22 stroke=%22%232de2e6%22 stroke-opacity=%220.3%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2248%22 cy=%2277%22 r=%223%22 stroke=%22%232de2e6%22 stroke-opacity=%220.44999999999999996%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2262%22 cy=%2212%22 r=%222%22 stroke=%22%232de2e6%22 stroke-opacity=%220.44999999999999996%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2247,121 47,79 61,93 47,107 33,107 55,107 85,107%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.26%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2247%22 cy=%22121%22 r=%223%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2285%22 cy=%22107%22 r=%222%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2232,33 54,12 84,12 106,12%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2232%22 cy=%2233%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22106%22 cy=%2212%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%22161,48 161,26 161,12 161,26%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22161%22 cy=%2248%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22161%22 cy=%2226%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2223,145 12,103 12,73 12,59 12,45 12,59%22 stroke=%22%232de2e6%22 stroke-opacity=%220.3%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2223%22 cy=%22145%22 r=%223%22 stroke=%22%232de2e6%22 stroke-opacity=%220.44999999999999996%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2212%22 cy=%2259%22 r=%222%22 stroke=%22%232de2e6%22 stroke-opacity=%220.44999999999999996%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%2277,29 47,29 33,15 12,12%22 stroke=%22%23a259ff%22 stroke-opacity=%220.38%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2277%22 cy=%2229%22 r=%223%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222%22 stroke=%22%23a259ff%22 stroke-opacity=%220.53%22 stroke-width=%221.4%22/%3E%3Cpolyline points=%22147,163 161,163 191,163 191,177 208,208%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.26%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22147%22 cy=%22163%22 r=%223%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%22208%22 cy=%22208%22 r=%222%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.41000000000000003%22 stroke-width=%221.4%22/%3E%3Crect x=%2250%22 y=%2234%22 width=%2212%22 height=%228%22 stroke=%22%23a259ff%22 stroke-opacity=%220.48%22 stroke-width=%221.2%22/%3E%3Crect x=%22131%22 y=%22155%22 width=%2212%22 height=%228%22 stroke=%22%232de2e6%22 stroke-opacity=%220.4%22 stroke-width=%221.2%22/%3E%3Crect x=%2227%22 y=%2249%22 width=%2212%22 height=%228%22 stroke=%22%23a259ff%22 stroke-opacity=%220.48%22 stroke-width=%221.2%22/%3E%3Crect x=%22106%22 y=%2237%22 width=%2212%22 height=%228%22 stroke=%22%23a259ff%22 stroke-opacity=%220.48%22 stroke-width=%221.2%22/%3E%3Crect x=%22137%22 y=%2235%22 width=%2212%22 height=%228%22 stroke=%22%23ff3df0%22 stroke-opacity=%220.36%22 stroke-width=%221.2%22/%3E%3C/svg%3E") 0 0/220px 220px,radial-gradient(circle at 88% 0%,rgba(255,61,240,.4),transparent 45%),linear-gradient(100deg,rgba(143,61,255,.42),transparent 55%),#08050f;border:0;box-shadow:0 8px 28px rgba(143,61,255,.35);padding:34px 20px 26px}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px);pointer-events:none}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--neon) 0 16px,transparent 16px) top left/34px 34px no-repeat,linear-gradient(225deg,#a259ff 0 16px,transparent 16px) top right/34px 34px no-repeat,linear-gradient(45deg,#a259ff 0 16px,transparent 16px) bottom left/34px 34px no-repeat,linear-gradient(315deg,var(--neon) 0 16px,transparent 16px) bottom right/34px 34px no-repeat;pointer-events:none;opacity:.9}
+.hud{position:absolute;top:14px;right:24px;z-index:1;font:400 11px "Share Tech Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--ok);opacity:.85}
+.wrap{max-width:980px;margin:0 auto;position:relative;z-index:1}
+h2{font-family:Orbitron,"Rajdhani",system-ui,sans-serif}
+h1{margin:0 0 14px;font-family:Audiowide,Orbitron,system-ui,sans-serif;font-weight:400;font-size:clamp(24px,5.6vw,42px);line-height:1.15;letter-spacing:.02em;text-shadow:-2px 0 rgba(255,61,240,.75),2px 0 rgba(45,226,230,.65)}
 form{display:flex;gap:8px}
-input[type=search],input[type=url],input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
+input[type=search],input[type=url],input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 18px;border:2px solid var(--edge);border-radius:999px;background:var(--card);color:var(--ink)}
 input[type=search]::placeholder{color:var(--mute)}
-button{font:inherit;cursor:pointer;border-radius:4px;border:2px solid var(--edge);background:var(--card);color:var(--ink);padding:8px 14px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:12px;border:2px solid var(--edge);background:var(--card);color:var(--ink);padding:8px 14px}
 button:hover{border-color:var(--neon)}
 button.main{background:var(--hot);border-color:var(--hot);color:var(--on-hot);font-weight:600;box-shadow:0 0 14px rgba(143,61,255,.55)}
 button.main:hover{border-color:var(--neon);box-shadow:0 0 18px rgba(255,61,240,.5)}
 button:disabled{opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 nav{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap}
-nav button{border-width:1px;padding:6px 14px}
+nav button{border-width:1px;padding:6px 16px;border-radius:999px}
 nav button[aria-pressed=true]{background:var(--hot);border-color:var(--neon);color:#fff}
 main{padding:22px 20px 60px}
 .msg{color:var(--mute);padding:30px 0}
@@ -38,24 +42,24 @@ main{padding:22px 20px 60px}
 .row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--neon);border-radius:6px;padding:14px;margin-bottom:12px;box-shadow:0 0 22px rgba(143,61,255,.12)}
 .row .cover{width:72px}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
-.ctrl input[type=number]{width:72px;font:inherit;padding:6px;border:2px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);text-align:center}
+.ctrl input[type=number]{width:72px;font:inherit;padding:6px;border:2px solid var(--edge);border-radius:12px;background:var(--paper);color:var(--ink);text-align:center}
 .row select[data-cand]{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
-.ctrl select{font:inherit;padding:7px;border-radius:4px;border:2px solid var(--edge);background:var(--paper);color:var(--ink)}
+.ctrl select{font:inherit;padding:8px 12px;border-radius:12px;border:2px solid var(--edge);background:var(--paper);color:var(--ink)}
 .bar{height:10px;background:#241a47;border-radius:9px;overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--hot),var(--ok));box-shadow:0 0 10px var(--ok)}
 .big{display:flex;align-items:baseline;gap:8px;margin-top:10px}
-.num{font-size:36px;font-weight:700;line-height:1;color:var(--ok);text-shadow:0 0 14px rgba(45,226,230,.6)}
+.num{font-family:Orbitron,system-ui,sans-serif;font-size:30px;font-weight:800;line-height:1;color:var(--ok);text-shadow:0 0 14px rgba(45,226,230,.6)}
 .of{color:var(--mute)}
-textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink);resize:vertical}
+textarea{width:100%;font:inherit;padding:14px 16px;border:2px solid var(--edge);border-radius:18px;background:var(--card);color:var(--ink);resize:vertical}
 .link{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px}
-a.link{font-size:14px;text-align:center}
+a.link,button.link{font-size:15px;font-weight:500;text-align:center}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
+<header><div class="hud" aria-hidden="true">soph.sama //v2.077</div><div class="wrap">
 <h1>Mon suivi manga et manhwa</h1>
-<form id="f"><input type="search" id="q" placeholder="Titre français ou anglais" aria-label="Rechercher une œuvre" autocomplete="off"><button class="main">Rechercher</button></form>
+<form id="f"><input type="search" id="q" placeholder="Titre FR ou EN" aria-label="Rechercher une œuvre" autocomplete="off"><button class="main">Rechercher</button></form>
 <nav aria-label="Vues"><button data-tab="search">Résultats</button><button data-tab="lib">Ma liste <span id="n"></span></button><button data-tab="imp">Importer</button><button data-tab="set">Réglages</button></nav>
 </div></header>
 <main><div class="wrap" id="out"></div></main>
