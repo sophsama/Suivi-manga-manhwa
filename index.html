@@ -14,7 +14,7 @@ header{background:linear-gradient(rgba(143,61,255,.16) 1px,transparent 1px) 0 0/
 .wrap{max-width:980px;margin:0 auto}
 h1{margin:0 0 14px;font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.01em;text-shadow:-2px 0 rgba(255,61,240,.75),2px 0 rgba(45,226,230,.65)}
 form{display:flex;gap:8px}
-input[type=search]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
+input[type=search],input[type=url]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
 input[type=search]::placeholder{color:var(--mute)}
 button{font:inherit;cursor:pointer;border-radius:4px;border:2px solid var(--edge);background:var(--card);color:var(--ink);padding:8px 14px}
 button:hover{border-color:var(--neon)}
@@ -54,7 +54,7 @@ a.link{font-size:14px;text-align:center}
 <header><div class="wrap">
 <h1>Mon suivi manga et manhwa</h1>
 <form id="f"><input type="search" id="q" placeholder="Titre français ou anglais" aria-label="Rechercher une œuvre" autocomplete="off"><button class="main">Rechercher</button></form>
-<nav aria-label="Vues"><button data-tab="search">Résultats</button><button data-tab="lib">Ma liste <span id="n"></span></button><button data-tab="imp">Importer</button></nav>
+<nav aria-label="Vues"><button data-tab="search">Résultats</button><button data-tab="lib">Ma liste <span id="n"></span></button><button data-tab="imp">Importer</button><button data-tab="set">Réglages</button></nav>
 </div></header>
 <main><div class="wrap" id="out"></div></main>
 <script>
@@ -63,6 +63,7 @@ let lib=[],results=[],tab='search',filter='all',busy=false,err='',note='',search
 try{lib=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 try{sort=localStorage.getItem(KEY+'-sort')||'added'}catch(e){}
 let imp={text:'',items:[],busy:false,prog:'',msg:''};
+let njUrl='',setMsg='';try{njUrl=localStorage.getItem(KEY+'-nj')||''}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(lib))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={reading:'En cours',plan:'À lire',paused:'En pause',done:'Terminé',dropped:'Abandonné'};
@@ -89,6 +90,11 @@ const jkSearch=async q=>(await get(`https://api.jikan.moe/v4/manga?q=${encodeURI
   const fr=(m.titles||[]).find(t=>t.type==='French');
   return{id:'mal-'+m.mal_id,title:m.title_english||m.title,fr:fr?fr.title:'',cover:(m.images&&m.images.jpg&&m.images.jpg.image_url)||'',
     type:TY[m.type]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}});
+const njSearch=async q=>{
+  const d=await get(njUrl+(njUrl.includes('?')?'&':'?')+'q='+encodeURIComponent(q));
+  if(d.error)throw new Error(d.error);
+  return(d.results||[]).map(x=>({id:'nj-'+x.slug,title:x.title,fr:'',cover:x.image||'',type:x.type||'Manga',total:0,status:'plan',read:0,last:null,nj:x.url}));
+};
 const key=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
 const wp=async q=>{
   const d=await get(`https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(q+' (manga OR manhwa OR webtoon OR manhua)')}&prop=langlinks&lllang=en&lllimit=20`);
@@ -105,6 +111,7 @@ const wd=async q=>{
 };
 async function search(q){
   const src=[['MangaDex',mdSearch],['AniList',alSearch],['MyAnimeList',jkSearch]];
+  if(njUrl)src.unshift(['Nautiljon',njSearch]);
   const [res,p1,p2]=await Promise.all([Promise.allSettled(src.map(s=>s[1](q))),wp(q).catch(()=>[]),wd(q).catch(()=>[])]);
   const seen=new Set(),pairs=[...p1,...p2].filter(p=>{const k=key(p.en);if(!k||seen.has(k))return false;seen.add(k);return true});
   const failed=[],map=new Map();
@@ -120,7 +127,7 @@ async function search(q){
     r.value.forEach(w=>{
       const k=key(w.title),o=map.get(k);
       if(!o)map.set(k,w);
-      else{o.fr=o.fr||w.fr;o.cover=o.cover||w.cover;o.total=o.total||w.total;if(o.type==='Autre')o.type=w.type}
+      else{o.fr=o.fr||w.fr;o.nj=o.nj||w.nj;o.cover=o.cover||w.cover;o.total=o.total||w.total;if(o.type==='Autre')o.type=w.type}
     });
   });
   return{list:[...map.values()],failed,all:failed.length===src.length};
@@ -140,7 +147,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 
 const cover=w=>w.cover?`<img class="cover" loading="lazy" src="${esc(w.cover)}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
 const ago=t=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'aujourd’hui':d===1?'hier':d<7?`il y a ${d} jours`:new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
-const nj=w=>`<a class="link" target="_blank" rel="noopener" href="https://www.nautiljon.com/search.php?q=${encodeURIComponent(w.fr||w.title)}">Voir sur Nautiljon</a>`;
+const nj=w=>`<a class="link" target="_blank" rel="noopener" href="${w.nj?esc(w.nj):'https://www.nautiljon.com/mangas/?tri=0&q='+encodeURIComponent(w.fr||w.title)}">Voir sur Nautiljon</a>`;
 const names=w=>`<div class="t">${esc(w.title)}</div>${w.fr?`<div class="sub">${esc(w.fr)}</div>`:''}`;
 
 function render(){
@@ -148,6 +155,7 @@ function render(){
   document.querySelectorAll('nav [data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
   const out=$('#out');
   if(tab==='imp')return renderImp(out);
+  if(tab==='set')return renderSet(out);
   if(tab==='search'){
     if(busy)return out.innerHTML='<p class="msg">Recherche en cours…</p>';
     if(err)return out.innerHTML=`<p class="msg">${err}</p>`;
@@ -181,6 +189,23 @@ function setRead(w,n){
   w.read=Math.max(0,Math.floor(n)||0);w.last=Date.now();
   if(w.read>0&&['plan','paused','dropped'].includes(w.status))w.status='reading';
   if(w.total&&w.read>=w.total)w.status='done';
+}
+async function testNj(){
+  const v=$('#njurl').value.trim().replace(/\/+$/,'');
+  if(!v){setMsg='Entrez d’abord l’adresse.';render();return}
+  njUrl=v;try{localStorage.setItem(KEY+'-nj',v)}catch(_){}
+  setMsg='Test en cours…';render();
+  try{const d=await get(v+(v.includes('?')?'&':'?')+'q=one+piece');
+    const r=d.results||[];
+    setMsg=d.error?'Erreur : '+d.error:`${r.length} résultat(s).\n`+r.slice(0,5).map(x=>x.title+' ('+x.type+')').join('\n')}
+  catch(e){setMsg='Le Worker ne répond pas : '+e.message}
+  render();
+}
+function renderSet(out){
+  out.innerHTML=`<p class="msg" style="padding-top:0">Adresse de votre Worker Cloudflare, pour ajouter Nautiljon à la recherche. Laissez vide pour le désactiver.</p>
+  <div class="ctrl"><input type="url" id="njurl" value="${esc(njUrl)}" placeholder="https://nautiljon….workers.dev" aria-label="Adresse du Worker"></div>
+  <div class="ctrl"><button class="main" data-savenj>Enregistrer</button><button data-testnj>Tester</button></div>
+  ${setMsg?`<pre class="sub" style="white-space:pre-wrap;word-break:break-word;margin-top:14px">${esc(setMsg)}</pre>`:''}`;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function parseLine(raw){
@@ -230,6 +255,8 @@ function renderImp(out){
 $('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
 $('#out').addEventListener('click',e=>{
   const t=e.target,row=t.closest('.row'),w=row&&lib.find(x=>x.id===row.dataset.id);
+  if(t.hasAttribute('data-savenj')){njUrl=$('#njurl').value.trim().replace(/\/+$/,'');try{localStorage.setItem(KEY+'-nj',njUrl)}catch(_){}setMsg=njUrl?'Adresse enregistrée.':'Nautiljon désactivé.';render();return}
+  if(t.hasAttribute('data-testnj')){testNj();return}
   if(t.hasAttribute('data-parse')){imp.text=$('#imptxt').value;runImport();return}
   if(t.hasAttribute('data-import')){doImport();return}
   if(t.hasAttribute('data-reset')){imp.items=[];imp.msg='';render();return}
