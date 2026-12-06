@@ -52,7 +52,7 @@ a.link{font-size:14px;text-align:center}
 <main><div class="wrap" id="out"></div></main>
 <script>
 const KEY='suivi-manga-v1',$=s=>document.querySelector(s);
-let lib=[],results=[],tab='search',filter='all',busy=false,err='';
+let lib=[],results=[],tab='search',filter='all',busy=false,err='',note='',searched=false;
 try{lib=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(lib))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,19 +69,41 @@ function norm(m){
     type:{ko:'Manhwa',ja:'Manga',zh:'Manhua','zh-hk':'Manhua'}[a.originalLanguage]||'Autre',
     total:parseFloat(a.lastChapter)||0,status:'plan',read:0,last:null};
 }
+const get=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+const TY={Manga:'Manga',Manhwa:'Manhwa',Manhua:'Manhua'};
+const mdSearch=async q=>(await get(`https://api.mangadex.org/manga?title=${encodeURIComponent(q)}&limit=30&order[relevance]=desc&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive`)).data.map(norm);
+const alSearch=async q=>(await get('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({query:'query($q:String){Page(perPage:20){media(search:$q,type:MANGA){id title{romaji english} countryOfOrigin coverImage{large} chapters}}}',variables:{q}})}))
+  .data.Page.media.map(m=>({id:'al-'+m.id,title:m.title.english||m.title.romaji,fr:'',cover:m.coverImage.large||'',
+    type:{KR:'Manhwa',JP:'Manga',CN:'Manhua',TW:'Manhua'}[m.countryOfOrigin]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}));
+const jkSearch=async q=>(await get(`https://api.jikan.moe/v4/manga?q=${encodeURIComponent(q)}&limit=20`)).data.map(m=>{
+  const fr=(m.titles||[]).find(t=>t.type==='French');
+  return{id:'mal-'+m.mal_id,title:m.title_english||m.title,fr:fr?fr.title:'',cover:(m.images&&m.images.jpg&&m.images.jpg.image_url)||'',
+    type:TY[m.type]||'Autre',total:m.chapters||0,status:'plan',read:0,last:null}});
+const key=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
 async function search(q){
-  const u=new URL('https://api.mangadex.org/manga');
-  u.searchParams.set('title',q);u.searchParams.set('limit','30');
-  u.searchParams.set('order[relevance]','desc');
-  u.searchParams.append('includes[]','cover_art');
-  ['safe','suggestive'].forEach(r=>u.searchParams.append('contentRating[]',r));
-  const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
-  return(await r.json()).data.map(norm);
+  const src=[['MangaDex',mdSearch],['AniList',alSearch],['MyAnimeList',jkSearch]];
+  const res=await Promise.allSettled(src.map(s=>s[1](q)));
+  const failed=[],map=new Map();
+  res.forEach((r,i)=>{
+    if(r.status!=='fulfilled'){failed.push(src[i][0]);return}
+    r.value.forEach(w=>{
+      const k=key(w.title),o=map.get(k);
+      if(!o)map.set(k,w);
+      else{o.fr=o.fr||w.fr;o.cover=o.cover||w.cover;o.total=o.total||w.total;if(o.type==='Autre')o.type=w.type}
+    });
+  });
+  return{list:[...map.values()],failed,all:failed.length===src.length};
 }
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();const q=$('#q').value.trim();if(!q)return;
   tab='search';busy=true;err='';render();
-  try{results=await search(q)}catch(x){results=[];err='La recherche a échoué. Vérifiez votre connexion et réessayez.'}
+  note='';searched=true;
+  try{
+    const r=await search(q);results=r.list;
+    if(r.all)err='La recherche a échoué sur toutes les sources (MangaDex, AniList, MyAnimeList). Vérifiez votre connexion et réessayez.';
+    else if(r.failed.length)note='Source indisponible : '+r.failed.join(', ')+'.';
+  }catch(x){results=[];err='La recherche a échoué. Réessayez dans un instant.'}
   busy=false;render();
 });
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
@@ -97,8 +119,8 @@ function render(){
   if(tab==='search'){
     if(busy)return out.innerHTML='<p class="msg">Recherche en cours…</p>';
     if(err)return out.innerHTML=`<p class="msg">${err}</p>`;
-    if(!results.length)return out.innerHTML='<p class="msg">Tapez un titre en français ou en anglais pour trouver une œuvre.</p>';
-    out.innerHTML='<div class="grid">'+results.map(w=>{
+    if(!results.length)return out.innerHTML=`<p class="msg">${searched?'Aucun résultat. Essayez une autre orthographe ou le titre dans l’autre langue.':'Tapez un titre en français ou en anglais pour trouver une œuvre.'}</p>`;
+    out.innerHTML=(note?`<p class="msg" style="padding:0 0 14px">${note}</p>`:'')+'<div class="grid">'+results.map(w=>{
       const has=lib.some(x=>x.id===w.id);
       return`<div class="card">${cover(w)}${names(w)}<span><span class="pill">${w.type}</span></span>
       <button data-add="${w.id}" ${has?'disabled':'class="main"'}>${has?'Dans ma liste':'Ajouter'}</button>${nj(w)}</div>`}).join('')+'</div>';
