@@ -128,7 +128,7 @@ async function search(q){
     r.value.forEach(w=>{
       const k=key(w.title),o=map.get(k);
       if(!o)map.set(k,w);
-      else{o.fr=o.fr||w.fr;o.nj=o.nj||w.nj;o.cover=o.cover||w.cover;o.total=o.total||w.total;if(o.type==='Autre')o.type=w.type}
+      else{o.fr=o.fr||w.fr;o.nj=o.nj||w.nj;o.cover=o.cover||w.cover;[w.cover,...(w.alts||[])].forEach(c=>{o.alts=o.alts||[];if(c&&c!==o.cover&&!o.alts.includes(c))o.alts.push(c)});o.total=o.total||w.total;if(o.type==='Autre')o.type=w.type}
     });
   });
   return{list:[...map.values()],failed,all:failed.length===src.length};
@@ -146,7 +146,7 @@ $('#f').addEventListener('submit',async e=>{
 });
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
 
-const cover=w=>w.cover?`<img class="cover" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.cover)}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
+const cover=w=>w.cover?`<img class="cover" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.cover)}" data-alts="${esc(JSON.stringify(w.alts||[]))}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
 const ago=t=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'aujourd’hui':d===1?'hier':d<7?`il y a ${d} jours`:new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 const nj=w=>`<a class="link" target="_blank" rel="noopener" href="${w.nj?esc(w.nj):'https://www.nautiljon.com/mangas/?tri=0&q='+encodeURIComponent(w.fr||w.title)}">Voir sur Nautiljon</a>`;
 const names=w=>`<div class="t">${esc(w.title)}</div>${w.fr?`<div class="sub">${esc(w.fr)}</div>`:''}`;
@@ -256,7 +256,10 @@ function renderImp(out){
 }
 $('#out').addEventListener('error',e=>{
   const i=e.target;if(i.tagName!=='IMG')return;
-  if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}else{const d=document.createElement('div');d.className='cover';i.replaceWith(d)}
+  let a=[];try{a=JSON.parse(i.dataset.alts||'[]')}catch(_){}
+  if(a.length){i.src=a.shift();i.dataset.alts=JSON.stringify(a);return}
+  if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}
+  else{const d=document.createElement('div');d.className='cover';i.replaceWith(d)}
 },true);
 $('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
 $('#out').addEventListener('click',e=>{
@@ -266,7 +269,7 @@ $('#out').addEventListener('click',e=>{
   if(t.hasAttribute('data-parse')){imp.text=$('#imptxt').value;runImport();return}
   if(t.hasAttribute('data-import')){doImport();return}
   if(t.hasAttribute('data-reset')){imp.items=[];imp.msg='';render();return}
-  if(t.dataset.add){const r=results.find(x=>x.id===t.dataset.add);if(r&&!lib.some(x=>x.id===r.id)){lib.push(r);save();render()}}
+  if(t.dataset.add){const r=results.find(x=>x.id===t.dataset.add);if(r&&!lib.some(x=>x.id===r.id)){const im=t.closest('.card')&&t.closest('.card').querySelector('img.cover');if(im&&im.complete&&im.naturalWidth)r.cover=im.src;lib.push({...r,alts:undefined});save();render()}}
   else if(t.dataset.f){filter=t.dataset.f;render()}
   else if(w&&t.dataset.d){setRead(w,w.read+Number(t.dataset.d));save();render()}
   else if(w&&t.dataset.del){if(confirm('Retirer « '+w.title+' » de votre liste ?')){lib=lib.filter(x=>x!==w);save();render()}}
