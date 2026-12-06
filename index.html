@@ -14,7 +14,7 @@ header{background:linear-gradient(rgba(143,61,255,.16) 1px,transparent 1px) 0 0/
 .wrap{max-width:980px;margin:0 auto}
 h1{margin:0 0 14px;font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.01em;text-shadow:-2px 0 rgba(255,61,240,.75),2px 0 rgba(45,226,230,.65)}
 form{display:flex;gap:8px}
-input[type=search],input[type=url]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
+input[type=search],input[type=url],input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink)}
 input[type=search]::placeholder{color:var(--mute)}
 button{font:inherit;cursor:pointer;border-radius:4px;border:2px solid var(--edge);background:var(--card);color:var(--ink);padding:8px 14px}
 button:hover{border-color:var(--neon)}
@@ -64,7 +64,10 @@ try{lib=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 try{sort=localStorage.getItem(KEY+'-sort')||'added'}catch(e){}
 let imp={text:'',items:[],busy:false,prog:'',msg:''};
 let njUrl='',setMsg='';try{njUrl=localStorage.getItem(KEY+'-nj')||''}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(lib))}catch(e){}};
+let syncKey='',D={},syncing=false,timer=null,bk='';try{syncKey=localStorage.getItem(KEY+'-sk')||'';D=JSON.parse(localStorage.getItem(KEY+'-dead'))||{}}catch(e){}
+const sig=w=>[w.read,w.status,w.total,w.last,w.cover,w.title].join('|');
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(lib));localStorage.setItem(KEY+'-dead',JSON.stringify(D))}catch(e){}};
+const save=()=>{lib.forEach(w=>{const g=sig(w);if(w._s!==g){w._s=g;w.mod=Date.now()}});store();clearTimeout(timer);if(njUrl&&syncKey)timer=setTimeout(()=>sync(),4000)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={reading:'En cours',plan:'À lire',paused:'En pause',done:'Terminé',dropped:'Abandonné'};
 
@@ -191,6 +194,29 @@ function setRead(w,n){
   if(w.read>0&&['plan','paused','dropped'].includes(w.status))w.status='reading';
   if(w.total&&w.read>=w.total)w.status='done';
 }
+const hash=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('suivi-manga:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+function merge(r){
+  const dead={...(r.dead||{})};for(const k in D)dead[k]=Math.max(dead[k]||0,D[k]);
+  const m=new Map();
+  [...lib,...(Array.isArray(r.lib)?r.lib:[])].forEach(w=>{const o=m.get(w.id);if(!o||(w.mod||0)>(o.mod||0))m.set(w.id,w)});
+  lib=[...m.values()].filter(w=>!(dead[w.id]&&dead[w.id]>=(w.mod||0)));
+  D=dead;
+}
+async function sync(manual){
+  if(syncing||!njUrl||!syncKey)return;
+  syncing=true;
+  try{
+    const k=await hash(syncKey),u=njUrl+(njUrl.includes('?')?'&':'?')+'sync=';
+    const r=await get(u+'get&k='+k);
+    if(r.error)throw new Error(r.error);
+    merge(r);store();
+    const res=await fetch(u+'put&k='+k,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({lib,dead:D}),signal:AbortSignal.timeout(12000)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    setMsg='Synchronisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
+  }catch(e){setMsg='Synchronisation impossible : '+e.message}
+  syncing=false;
+  if(manual||tab!=='set')render();
+}
 async function testNj(){
   const v=$('#njurl').value.trim().replace(/\/+$/,'');
   if(!v){setMsg='Entrez d’abord l’adresse.';render();return}
@@ -204,9 +230,19 @@ async function testNj(){
   render();
 }
 function renderSet(out){
-  out.innerHTML=`<p class="msg" style="padding-top:0">Adresse de votre Worker Cloudflare. Il sert de relais pour MangaDex et MyAnimeList quand votre navigateur n’arrive pas à les joindre. Laissez vide pour ne pas l’utiliser.</p>
-  <div class="ctrl"><input type="url" id="njurl" value="${esc(njUrl)}" placeholder="https://nautiljon….workers.dev" aria-label="Adresse du Worker"></div>
+  const h='style="font-size:18px;margin:22px 0 6px"';
+  out.innerHTML=`<h2 style="font-size:18px;margin:0 0 6px">Relais</h2>
+  <p class="sub" style="margin:0 0 8px">Adresse de votre Worker Cloudflare : relais pour MangaDex et MyAnimeList, et stockage de la synchronisation.</p>
+  <div class="ctrl"><input type="url" id="njurl" value="${esc(njUrl)}" placeholder="https://….workers.dev" aria-label="Adresse du Worker"></div>
   <div class="ctrl"><button class="main" data-savenj>Enregistrer</button><button data-testnj>Tester</button></div>
+  <h2 ${h}>Synchronisation</h2>
+  <p class="sub" style="margin:0 0 8px">Saisissez le même code secret sur chaque appareil. Choisissez un code long (12 caractères minimum) : c’est lui qui protège votre liste.</p>
+  <div class="ctrl"><input type="text" id="synckey" value="${esc(syncKey)}" placeholder="Code de synchronisation" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code de synchronisation"></div>
+  <div class="ctrl"><button class="main" data-savesk>Enregistrer et synchroniser</button></div>
+  <h2 ${h}>Sauvegarde manuelle</h2>
+  <p class="sub" style="margin:0 0 8px">Sans Worker : exportez votre liste en texte, puis collez-la sur l’autre appareil.</p>
+  <div class="ctrl"><button data-exp>Exporter</button><button data-impbk>Importer (fusionner)</button></div>
+  <textarea id="bk" rows="4" style="margin-top:8px" aria-label="Texte de sauvegarde">${esc(bk)}</textarea>
   ${setMsg?`<pre class="sub" style="white-space:pre-wrap;word-break:break-word;margin-top:14px">${esc(setMsg)}</pre>`:''}`;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -266,13 +302,16 @@ $('#out').addEventListener('click',e=>{
   const t=e.target,row=t.closest('.row'),w=row&&lib.find(x=>x.id===row.dataset.id);
   if(t.hasAttribute('data-savenj')){njUrl=$('#njurl').value.trim().replace(/\/+$/,'');try{localStorage.setItem(KEY+'-nj',njUrl)}catch(_){}setMsg=njUrl?'Adresse enregistrée.':'Relais désactivé.';render();return}
   if(t.hasAttribute('data-testnj')){testNj();return}
+  if(t.hasAttribute('data-savesk')){const v=$('#synckey').value.trim();if(v&&v.length<12){setMsg='Code trop court : 12 caractères minimum.';render();return}syncKey=v;try{localStorage.setItem(KEY+'-sk',v)}catch(_){}setMsg=v?'Synchronisation en cours…':'Synchronisation désactivée.';render();sync(true);return}
+  if(t.hasAttribute('data-exp')){bk=JSON.stringify({lib,dead:D});try{navigator.clipboard.writeText(bk)}catch(_){}setMsg='Texte exporté. Copiez-le (il est peut-être déjà copié) et collez-le sur l’autre appareil.';render();return}
+  if(t.hasAttribute('data-impbk')){bk=$('#bk').value;try{merge(JSON.parse(bk));save();setMsg='Sauvegarde fusionnée : '+lib.length+' œuvre(s) dans votre liste.'}catch(_){setMsg='Texte invalide : collez le texte exporté en entier.'}render();return}
   if(t.hasAttribute('data-parse')){imp.text=$('#imptxt').value;runImport();return}
   if(t.hasAttribute('data-import')){doImport();return}
   if(t.hasAttribute('data-reset')){imp.items=[];imp.msg='';render();return}
   if(t.dataset.add){const r=results.find(x=>x.id===t.dataset.add);if(r&&!lib.some(x=>x.id===r.id)){const im=t.closest('.card')&&t.closest('.card').querySelector('img.cover');if(im&&im.complete&&im.naturalWidth)r.cover=im.src;lib.push({...r,alts:undefined});save();render()}}
   else if(t.dataset.f){filter=t.dataset.f;render()}
   else if(w&&t.dataset.d){setRead(w,w.read+Number(t.dataset.d));save();render()}
-  else if(w&&t.dataset.del){if(confirm('Retirer « '+w.title+' » de votre liste ?')){lib=lib.filter(x=>x!==w);save();render()}}
+  else if(w&&t.dataset.del){if(confirm('Retirer « '+w.title+' » de votre liste ?')){D[w.id]=Date.now();lib=lib.filter(x=>x!==w);save();render()}}
 });
 $('#out').addEventListener('change',e=>{
   if(e.target.matches('[data-sort]')){sort=e.target.value;try{localStorage.setItem(KEY+'-sort',sort)}catch(_){}render();return}
@@ -283,6 +322,7 @@ $('#out').addEventListener('change',e=>{
   save();render();
 });
 tab=lib.length?'lib':'search';render();
+sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 </script>
 </body>
 </html>
