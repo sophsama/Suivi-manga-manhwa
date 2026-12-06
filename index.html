@@ -20,6 +20,7 @@ button{font:inherit;cursor:pointer;border-radius:4px;border:2px solid var(--edge
 button:hover{border-color:var(--neon)}
 button.main{background:var(--hot);border-color:var(--hot);color:var(--on-hot);font-weight:600;box-shadow:0 0 14px rgba(143,61,255,.55)}
 button.main:hover{border-color:var(--neon);box-shadow:0 0 18px rgba(255,61,240,.5)}
+button:disabled{opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 nav{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap}
 nav button{border-width:1px;padding:6px 14px}
@@ -60,7 +61,7 @@ a.link{font-size:14px;text-align:center}
 <main><div class="wrap" id="out"></div></main>
 <script>
 const KEY='suivi-manga-v1',$=s=>document.querySelector(s);
-let lib=[],results=[],tab='search',filter='all',busy=false,err='',note='',searched=false,sort='added',flash='';
+let lib=[],results=[],tab='search',filter='all',busy=false,err='',note='',searched=false,sort='added',flash='',libQ='',covBusy=false,covMsg='',rt=null;
 try{lib=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 try{sort=localStorage.getItem(KEY+'-sort')||'added'}catch(e){}
 let imp={text:'',items:[],busy:false,prog:'',msg:''};
@@ -150,7 +151,7 @@ $('#f').addEventListener('submit',async e=>{
 });
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
 
-const cover=w=>w.cover?`<img class="cover" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.cover)}" data-alts="${esc(JSON.stringify(w.alts||[]))}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
+const cover=w=>w.cover&&!w.broken?`<img class="cover" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.cover)}" data-alts="${esc(JSON.stringify(w.alts||[]))}" alt="Couverture de ${esc(w.title)}">`:`<div class="cover"></div>`;
 const ago=t=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?'aujourd’hui':d===1?'hier':d<7?`il y a ${d} jours`:new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 const nj=w=>`<a class="link" target="_blank" rel="noopener" href="${w.nj?esc(w.nj):'https://www.nautiljon.com/mangas/?tri=0&q='+encodeURIComponent(w.fr||w.title)}">Voir sur Nautiljon</a>`;
 const names=w=>`<div class="t">${esc(w.title)}</div>${w.fr?`<div class="sub">${esc(w.fr)}</div>`:''}`;
@@ -173,11 +174,11 @@ function render(){
   }
   const chips=[['all','Tout'],...Object.entries(ST)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${filter===k}" style="${filter===k?'background:var(--hot);border-color:var(--neon);color:#fff':''}">${v}</button>`).join('');
   const SORTS={az:['Ordre alphabétique',(a,b)=>a.title.localeCompare(b.title,'fr',{sensitivity:'base'})],added:['Ordre d’ajout',(a,b)=>lib.indexOf(b)-lib.indexOf(a)],recent:['Lecture récente',(a,b)=>(b.last||0)-(a.last||0)]};
-  const items=lib.filter(w=>filter==='all'||w.status===filter).sort((SORTS[sort]||SORTS.added)[1]);
+  const items=lib.filter(w=>(filter==='all'||w.status===filter)&&(!libQ||key(w.title+' '+(w.fr||'')).includes(key(libQ)))).sort((SORTS[sort]||SORTS.added)[1]);
   const sortSel=`<label class="sub" style="margin-left:auto">Trier par <select data-sort>${Object.entries(SORTS).map(([k,v])=>`<option value="${k}" ${sort===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>`;
-  const fl=flash;flash='';
-  out.innerHTML=(fl?`<p class="msg" style="padding:0 0 12px">${esc(fl)}</p>`:'')+`<div class="ctrl" style="margin:0 0 16px">${chips}${sortSel}</div>`+(items.length?items.map(w=>{
-    const pct=w.total?Math.min(100,Math.round(w.read/w.total*100)):0,left=w.total-w.read;
+  const fl=flash;flash='';const missing=lib.filter(w=>!w.cover||w.broken).length;
+  out.innerHTML=(fl?`<p class="msg" style="padding:0 0 12px">${esc(fl)}</p>`:'')+(missing||covBusy?`<div class="ctrl" style="margin:0 0 12px"><button data-covers ${covBusy?'disabled':''}>${covBusy?esc(covMsg):`Chercher les couvertures manquantes (${missing})`}</button></div>`:'')+(lib.length?`<div class="ctrl" style="margin:0 0 12px"><input type="search" id="libq" value="${esc(libQ)}" placeholder="Rechercher dans ma liste" aria-label="Rechercher dans ma liste" autocomplete="off"></div>`:'')+`<div class="ctrl" style="margin:0 0 16px">${chips}${sortSel}</div>`+(items.length?items.map(w=>{
+    const pct=w.total?Math.min(100,Math.round(w.read/w.total*100)):0,left=w.total-w.read,miss=!w.cover||w.broken;
     return`<div class="row" data-id="${w.id}">${cover(w)}<div>
       <div>${names(w)}<span class="pill">${w.type}</span></div>
       <div class="big"><span class="num">${w.read}</span><span class="of">${w.total?`chapitres lus sur ${w.total}`:(w.read>1?'chapitres lus':'chapitre lu')}</span></div>
@@ -187,8 +188,8 @@ function render(){
       <button class="main" data-d="1">+1 chapitre lu</button>
       <label class="sub">Aller au chapitre <input type="number" min="0" step="1" value="${w.read}" data-read></label></div>
       <div class="ctrl"><select data-st aria-label="Statut">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${w.status===k?'selected':''}>${v}</option>`).join('')}</select>
-      ${nj(w)}<button class="link" data-del>Retirer de ma liste</button></div></div></div>`}).join(''):
-    '<p class="msg">Rien ici pour l’instant. Cherchez une œuvre et ajoutez-la à votre liste.</p>');
+      ${nj(w)}${miss?`<a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(w.title+' couverture')}">Google Images</a>`:''}<button class="link" data-setcover>Couverture…</button><button class="link" data-del>Retirer de ma liste</button></div></div></div>`}).join(''):
+    (libQ?'<p class="msg">Aucune œuvre ne correspond à cette recherche.</p>':'<p class="msg">Rien ici pour l’instant. Cherchez une œuvre et ajoutez-la à votre liste.</p>'));
 }
 function setRead(w,n){
   w.read=Math.max(0,Math.floor(n)||0);w.last=Date.now();
@@ -246,6 +247,30 @@ function renderSet(out){
   <textarea id="bk" rows="4" style="margin-top:8px" aria-label="Texte de sauvegarde">${esc(bk)}</textarea>
   ${setMsg?`<pre class="sub" style="white-space:pre-wrap;word-break:break-word;margin-top:14px">${esc(setMsg)}</pre>`:''}`;
 }
+const like=(a,b)=>a===b||(a&&b&&(a.includes(b)||b.includes(a))&&Math.min(a.length,b.length)/Math.max(a.length,b.length)>=.7);
+async function fixCovers(){
+  if(covBusy)return;
+  const todo=lib.filter(w=>!w.cover||w.broken);
+  if(!todo.length)return;
+  covBusy=true;let ok=0;
+  for(let i=0;i<todo.length;i++){
+    const w=todo[i],kt=key(w.title);let found=null;
+    covMsg=`Recherche des couvertures : ${i+1}/${todo.length}`;render();
+    for(const q of [w.title,w.fr].filter(Boolean)){
+      for(const f of [alSearch,mdSearch]){
+        try{
+          const r=(await f(q)).filter(c=>c.cover&&(like(key(c.title),kt)||(w.fr&&c.fr&&like(key(c.fr),key(w.fr)))));
+          if(r.length){found=r;break}
+        }catch(e){}
+      }
+      if(found)break;
+      await sleep(400);
+    }
+    if(found){w.cover=found[0].cover;w.alts=found.slice(1).map(c=>c.cover);delete w.broken;ok++}
+    await sleep(400);
+  }
+  covBusy=false;flash=`${ok} couverture${ok>1?'s':''} trouvée${ok>1?'s':''} sur ${todo.length}.`;save();render();
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function parseLine(raw){
   let t=raw.replace(/^\s*(?:[-•*·]|\d+[.)])\s+/,'').trim();
@@ -274,6 +299,8 @@ function doImport(){
   let add=0,skip=0;
   imp.items.filter(x=>x.on&&x.cands.length).forEach(x=>{
     const w=JSON.parse(JSON.stringify(x.cands[x.sel]));
+    const rw=document.querySelector(`.row[data-i="${imp.items.indexOf(x)}"]`),im=rw&&rw.querySelector('img.cover');
+    if(im&&im.complete&&im.naturalWidth)w.cover=im.src;else if(rw&&!im)w.cover='';
     if(lib.some(l=>l.id===w.id||key(l.title)===key(w.title))){skip++;return}
     if(x.ch>0)setRead(w,x.ch);
     lib.push(w);add++;
@@ -286,19 +313,22 @@ function renderImp(out){
   if(imp.busy)return out.innerHTML=`<p class="msg">${esc(imp.prog)}</p>`;
   if(!imp.items.length)return out.innerHTML=`<p class="msg" style="padding-top:0">Copiez la liste de votre ancien site (sélectionnez le texte de la page, puis copiez) et collez-la ici, un titre par ligne. Vous pouvez ajouter le dernier chapitre lu après le titre : « Solo Leveling - 57 » ou « Solo Leveling chapitre 57 ».</p>${imp.msg?`<p class="msg" style="padding:0 0 10px">${esc(imp.msg)}</p>`:''}<textarea id="imptxt" rows="10" placeholder="Solo Leveling - 57&#10;L’Attaque des Titans chapitre 139">${esc(imp.text)}</textarea><div class="ctrl"><button class="main" data-parse>Analyser la liste</button></div>`;
   const n=imp.items.filter(x=>x.on).length;
-  out.innerHTML=`<p class="sub" style="margin-bottom:12px">Vérifiez les correspondances, changez-les si besoin, puis importez. Décochez ce que vous ne voulez pas.</p>`+imp.items.map((x,i)=>`<div class="row" data-i="${i}" style="grid-template-columns:minmax(0,1fr)">
+  out.innerHTML=`<p class="sub" style="margin-bottom:12px">Vérifiez les correspondances, changez-les si besoin, puis importez. Décochez ce que vous ne voulez pas.</p>`+imp.items.map((x,i)=>`<div class="row" data-i="${i}">${x.cands.length?cover(x.cands[x.sel]):'<div class="cover"></div>'}<div>
     <label class="t"><input type="checkbox" data-on ${x.on?'checked':''} ${x.cands.length?'':'disabled'}> ${esc(x.line)}</label>
     <div class="ctrl">${x.cands.length?`<select data-cand aria-label="Œuvre correspondante">${x.cands.map((w,j)=>`<option value="${j}" ${j===x.sel?'selected':''}>${esc(w.title)}${w.fr?' / '+esc(w.fr):''} (${w.type})</option>`).join('')}</select>`:'<span class="sub">Non trouvé : ajoutez-le depuis la recherche.</span>'}</div>
-    <div class="ctrl"><label class="sub">Dernier chapitre lu <input type="number" min="0" step="1" value="${x.ch}" data-ch></label></div></div>`).join('')+`<div class="ctrl"><button class="main" data-import>Importer ${n} œuvre${n>1?'s':''}</button><button data-reset>Recommencer</button></div>`;
+    <div class="ctrl"><label class="sub">Dernier chapitre lu <input type="number" min="0" step="1" value="${x.ch}" data-ch></label></div></div></div>`).join('')+`<div class="ctrl"><button class="main" data-import>Importer ${n} œuvre${n>1?'s':''}</button><button data-reset>Recommencer</button></div>`;
 }
 $('#out').addEventListener('error',e=>{
   const i=e.target;if(i.tagName!=='IMG')return;
   let a=[];try{a=JSON.parse(i.dataset.alts||'[]')}catch(_){}
   if(a.length){i.src=a.shift();i.dataset.alts=JSON.stringify(a);return}
   if(!i.dataset.r&&/\.256\.jpg$/.test(i.src)){i.dataset.r=1;i.src=i.src.replace('.256.jpg','')}
-  else{const d=document.createElement('div');d.className='cover';i.replaceWith(d)}
+  else{const r=i.closest('.row'),w=r&&lib.find(x=>x.id===r.dataset.id);if(w&&!w.broken){w.broken=1;store();clearTimeout(rt);rt=setTimeout(render,400)}const d=document.createElement('div');d.className='cover';i.replaceWith(d)}
 },true);
-$('#out').addEventListener('input',e=>{if(e.target.id==='imptxt')imp.text=e.target.value});
+$('#out').addEventListener('input',e=>{
+  if(e.target.id==='imptxt')imp.text=e.target.value;
+  if(e.target.id==='libq'){libQ=e.target.value;const p=e.target.selectionStart;render();const i=$('#libq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}
+});
 $('#out').addEventListener('click',e=>{
   const t=e.target,row=t.closest('.row'),w=row&&lib.find(x=>x.id===row.dataset.id);
   if(t.hasAttribute('data-savenj')){njUrl=$('#njurl').value.trim().replace(/\/+$/,'');try{localStorage.setItem(KEY+'-nj',njUrl)}catch(_){}setMsg=njUrl?'Adresse enregistrée.':'Relais désactivé.';render();return}
@@ -306,13 +336,15 @@ $('#out').addEventListener('click',e=>{
   if(t.hasAttribute('data-savesk')){const v=$('#synckey').value.trim();if(v&&v.length<12){setMsg='Code trop court : 12 caractères minimum.';render();return}syncKey=v;try{localStorage.setItem(KEY+'-sk',v)}catch(_){}setMsg=v?'Synchronisation en cours…':'Synchronisation désactivée.';render();sync(true);return}
   if(t.hasAttribute('data-exp')){bk=JSON.stringify({lib,dead:D});try{navigator.clipboard.writeText(bk)}catch(_){}setMsg='Texte exporté. Copiez-le (il est peut-être déjà copié) et collez-le sur l’autre appareil.';render();return}
   if(t.hasAttribute('data-impbk')){bk=$('#bk').value;try{merge(JSON.parse(bk));save();setMsg='Sauvegarde fusionnée : '+lib.length+' œuvre(s) dans votre liste.'}catch(_){setMsg='Texte invalide : collez le texte exporté en entier.'}render();return}
+  if(t.hasAttribute('data-covers')){fixCovers();return}
   if(t.hasAttribute('data-parse')){imp.text=$('#imptxt').value;runImport();return}
   if(t.hasAttribute('data-import')){doImport();return}
   if(t.hasAttribute('data-reset')){imp.items=[];imp.msg='';render();return}
   if(t.dataset.add){const r=results.find(x=>x.id===t.dataset.add);if(r&&!lib.some(x=>x.id===r.id)){const im=t.closest('.card')&&t.closest('.card').querySelector('img.cover');if(im&&im.complete&&im.naturalWidth)r.cover=im.src;lib.push({...r,alts:undefined});save();render()}}
   else if(t.dataset.f){filter=t.dataset.f;render()}
   else if(w&&t.dataset.d){setRead(w,w.read+Number(t.dataset.d));save();render()}
-  else if(w&&t.dataset.del){if(confirm('Retirer « '+w.title+' » de votre liste ?')){D[w.id]=Date.now();lib=lib.filter(x=>x!==w);save();render()}}
+  else if(w&&t.hasAttribute('data-setcover')){const u=(prompt('Collez l’adresse (URL) d’une image :')||'').trim();if(/^https?:\/\//i.test(u)){w.cover=u;w.alts=[];delete w.broken;save();render()}}
+  else if(w&&t.hasAttribute('data-del')){if(confirm('Retirer « '+w.title+' » de votre liste ?')){D[w.id]=Date.now();lib=lib.filter(x=>x!==w);save();render()}}
 });
 $('#out').addEventListener('change',e=>{
   if(e.target.matches('[data-sort]')){sort=e.target.value;try{localStorage.setItem(KEY+'-sort',sort)}catch(_){}render();return}
